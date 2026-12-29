@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>MODO AI Avatar — صفحة اختبار الصوت والحركة</title>
+<style>
+  :root{--bg:#101010;--stage:#171717;--surface:#1e1e1c;--surface2:#262622;--text:#f5f4ef;--dim:#b8b8b0;--faint:#8a8a82;--border:#33332e;--accent:#c7f000;--on-accent:#171717}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,"Segoe UI",Tahoma,sans-serif}
+  .wrap{max-width:760px;margin:0 auto;padding:20px 16px 48px}
+  h1{font-size:22px;margin:8px 0 2px}
+  .sub{color:var(--dim);font-size:14px;line-height:1.8;margin:0 0 18px}
+  .stage{background:var(--stage);border:1px solid var(--border);border-radius:24px;padding:26px 16px 18px;text-align:center}
+  .avatar-ring{display:inline-flex;align-items:center;justify-content:center;width:190px;height:190px;border-radius:50%;background:var(--accent);box-shadow:0 18px 60px rgba(199,240,0,.30)}
+  .status{margin-top:14px;font-weight:800;font-size:16px}
+  .reply{margin:10px auto 0;max-width:560px;color:var(--dim);line-height:1.9;font-size:15px;min-height:54px;white-space:pre-wrap}
+  .row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:16px}
+  button{font:inherit;cursor:pointer;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text);padding:10px 18px;font-weight:700}
+  button:hover{border-color:var(--accent);color:var(--accent)}
+  button.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:900;padding:12px 26px}
+  button.primary:hover{color:var(--on-accent)}
+  button:disabled{opacity:.5;cursor:default}
+  .panel{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:18px;margin-top:16px}
+  .panel h2{font-size:16px;margin:0 0 12px}
+  label{display:block;font-size:13px;font-weight:700;margin:12px 0 6px}
+  input,select,textarea{width:100%;font:inherit;background:var(--stage);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:11px 14px;outline:none}
+  input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+  .hint{font-size:12px;color:var(--faint);line-height:1.8;margin-top:6px}
+  .chat{display:flex;gap:8px;margin-top:14px}
+  .chat textarea{flex:1;resize:none}
+  .log{margin-top:14px;display:flex;flex-direction:column;gap:8px}
+  .msg{padding:10px 14px;border-radius:16px;line-height:1.8;font-size:14px;max-width:88%;white-space:pre-wrap}
+  .msg.user{background:var(--accent);color:var(--on-accent);align-self:flex-start;font-weight:600}
+  .msg.ai{background:var(--surface2);align-self:flex-end}
+  .warn{border:1px solid rgba(199,240,0,.45);background:rgba(199,240,0,.07);border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.9;color:var(--dim);margin-top:14px;display:none}
+
+  /* ── MODO AI avatar animation (same as the website) ── */
+  .robot-float{animation:robot-float 3.6s ease-in-out infinite}
+  @keyframes robot-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+  .robot-head{transform-box:fill-box;transform-origin:50% 60%;transition:transform .25s ease-out}
+  .robot-listening .robot-head{animation:robot-listen-tilt 2.2s ease-in-out infinite}
+  @keyframes robot-listen-tilt{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(2deg)}}
+  .robot-eye{transform-box:fill-box;transform-origin:center;animation:robot-blink 4.8s ease-in-out infinite}
+  @keyframes robot-blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.08)}}
+  .robot-antenna-dot{transform-box:fill-box;transform-origin:center;animation:robot-antenna 2.4s ease-in-out infinite}
+  @keyframes robot-antenna{0%,100%{transform:scale(1)}50%{transform:scale(1.07) rotate(2deg)}}
+  .robot-ear-light{transform-box:fill-box;transform-origin:center}
+  .robot-listening .robot-ear-light{animation:robot-ear-pulse .9s ease-in-out infinite alternate}
+  @keyframes robot-ear-pulse{from{transform:scale(.75);opacity:.55}to{transform:scale(1.35);opacity:1}}
+  .robot-arm-left,.robot-arm-right{transform-box:fill-box}
+  .robot-arm-left{transform-origin:88% 12%}
+  .robot-arm-right{transform-origin:12% 88%}
+  .robot-idle .robot-arm-right{animation:robot-wave 2.6s ease-in-out infinite}
+  @keyframes robot-wave{0%,55%,100%{transform:rotate(0)}65%{transform:rotate(-17deg)}75%{transform:rotate(-4deg)}85%{transform:rotate(-17deg)}}
+  .robot-thinking .robot-arm-left{animation:robot-type-left .34s ease-in-out infinite alternate}
+  .robot-thinking .robot-arm-right{animation:robot-type-right .34s ease-in-out .17s infinite alternate}
+  @keyframes robot-type-left{from{transform:rotate(14deg) translateY(1px)}to{transform:rotate(20deg) translateY(3.4px)}}
+  @keyframes robot-type-right{from{transform:rotate(-38deg) translateY(6px)}to{transform:rotate(-44deg) translateY(8.6px)}}
+  .robot-thinking .robot-eyes{animation:robot-scan .9s ease-in-out infinite alternate}
+  @keyframes robot-scan{from{transform:translate(-2.6px,.6px)}to{transform:translate(2.6px,.6px)}}
+  .robot-thinking .robot-antenna-dot{animation-duration:.8s}
+  .robot-search{animation:robot-search-move 1.6s ease-in-out infinite}
+  @keyframes robot-search-move{0%,100%{transform:translate(0,0) rotate(0)}35%{transform:translate(-3.5px,2.5px) rotate(-7deg)}70%{transform:translate(1.5px,-2px) rotate(6deg)}}
+  .robot-search-dot{animation:robot-search-dot .9s ease-in-out infinite}
+  .robot-search-dot-2{animation-delay:.18s}.robot-search-dot-3{animation-delay:.36s}
+  @keyframes robot-search-dot{0%,100%{opacity:.25}50%{opacity:1}}
+  .robot-key{animation:robot-key-light .68s ease-in-out infinite}
+  .robot-key-2{animation-delay:.17s}.robot-key-3{animation-delay:.34s}.robot-key-4{animation-delay:.51s}
+  @keyframes robot-key-light{0%,100%{fill:#f5f4ef}45%{fill:#c7f000}}
+  .robot-speaking .robot-arm-right{animation:robot-gesture .85s ease-in-out infinite alternate}
+  .robot-speaking .robot-arm-left{animation:robot-gesture-left 1.1s ease-in-out infinite alternate}
+  @keyframes robot-gesture{from{transform:rotate(4deg)}to{transform:rotate(-20deg) translateY(-1.5px)}}
+  @keyframes robot-gesture-left{from{transform:rotate(0)}to{transform:rotate(9deg)}}
+  .robot-speaking .robot-head{animation:robot-talk-nod .85s ease-in-out infinite alternate}
+  @keyframes robot-talk-nod{from{transform:rotate(-1.6deg)}to{transform:rotate(1.6deg) translateY(.8px)}}
+  .robot-sound{animation:robot-sound-pulse .8s ease-in-out infinite}
+  .robot-sound-2{animation-delay:.22s}
+  @keyframes robot-sound-pulse{0%,100%{opacity:.2}50%{opacity:1}}
+  .robot-bar{transform-box:fill-box;transform-origin:center bottom;animation:robot-bar .55s ease-in-out infinite alternate}
+  .robot-bar-2{animation-delay:.14s}.robot-bar-3{animation-delay:.28s}
+  @keyframes robot-bar{from{transform:scaleY(.4)}to{transform:scaleY(1.2)}}
+  .robot-listening .robot-arm-right{animation:robot-cup-ear 1.4s ease-in-out infinite alternate}
+  @keyframes robot-cup-ear{from{transform:rotate(-8deg)}to{transform:rotate(-16deg) translateY(-1px)}}
+  @media (prefers-reduced-motion:reduce){
+    .robot-float,.robot-eye,.robot-antenna-dot,.robot-ear-light,.robot-arm-left,.robot-arm-right,
+    .robot-search,.robot-search-dot,.robot-key,.robot-sound,.robot-bar,
+    .robot-thinking .robot-eyes,.robot-speaking .robot-head,.robot-listening .robot-head{animation:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>MODO AI Avatar — اختبار الصوت والحركة</h1>
+  <p class="sub">صفحة اختبار مستقلة للأفاتار الجديد: اتكلم معاه بالمايك أو اكتب، وهيرد عليك صوت وكتابة مع الحركة — بيكتب على الكيبورد وبيبحث وهو بيفكر، وبيحرك إيده وبيتكلم وهو بيرد. المايك بيشتغل على HTTPS (زي GitHub Pages) وفي متصفحات Chrome/Edge.</p>
+
+  <div class="stage">
+    <span class="avatar-ring"><span class="robot-float" id="avatar"></span></span>
+    <div class="status" id="status">جاهز — اضغط «اتكلم» أو اكتب سؤالك</div>
+    <p class="reply" id="reply"></p>
+    <div class="row">
+      <button class="primary" id="micBtn" type="button">🎙 اتكلم</button>
+      <button id="stopBtn" type="button">وقف الصوت</button>
+    </div>
+    <div class="row" aria-label="معاينة الحركات">
+      <button type="button" data-preview="idle">معاينة: عادي</button>
+      <button type="button" data-preview="listening">معاينة: بيسمع</button>
+      <button type="button" data-preview="thinking">معاينة: بيكتب وبيبحث</button>
+      <button type="button" data-preview="speaking">معاينة: بيتكلم وبيحرك إيده</button>
+    </div>
+    <div class="warn" id="warn"></div>
+  </div>
+
+  <div class="panel">
+    <h2>الموديل اللغوي (مفتاحك أنت — مش مكتوب في الصفحة)</h2>
+    <label for="provider">المزود</label>
+    <select id="provider">
+      <option value="groq">Groq (مجاني)</option>
+      <option value="gemini">Google Gemini (مجاني)</option>
+      <option value="openrouter">OpenRouter (موديلات مجانية)</option>
+      <option value="none">من غير موديل — ردود تجريبية محلية للحركة والصوت بس</option>
+    </select>
+    <label for="apiKey">مفتاح الـAPI بتاعك</label>
+    <input id="apiKey" type="password" dir="ltr" autocomplete="off" placeholder="الصق المفتاح هنا — بيقعد في متصفحك بس" />
+    <p class="hint">المفتاح مش بيتبعت لأي مكان غير مزود الموديل اللي اخترته، وبيتحفظ في جلسة المتصفح الحالية بس (sessionStorage) وبيتمسح لما تقفل التبويب. متشاركش الصفحة والمفتاح مكتوب فيها — هو مش مكتوب فيها أصلًا.</p>
+    <label for="model">اسم الموديل</label>
+    <input id="model" dir="ltr" autocomplete="off" />
+    <label for="lang">لغة الصوت</label>
+    <select id="lang">
+      <option value="ar-EG">عربي (مصري)</option>
+      <option value="en-US">English</option>
+    </select>
+  </div>
+
+  <div class="panel">
+    <h2>المحادثة</h2>
+    <div class="log" id="log"></div>
+    <form class="chat" id="chatForm">
+      <textarea id="chatInput" rows="2" placeholder="اكتب سؤالك هنا… مثال: عندكو باورات أنواعها إيه؟"></textarea>
+      <button class="primary" type="submit" id="sendBtn">ابعت</button>
+    </form>
+  </div>
+</div>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const PROVIDERS = {
+  groq:       { model: "llama-3.3-70b-versatile", url: "https://api.groq.com/openai/v1/chat/completions", kind: "openai" },
+  openrouter: { model: "meta-llama/llama-3.3-70b-instruct:free", url: "https://openrouter.ai/api/v1/chat/completions", kind: "openai" },
+  gemini:     { model: "gemini-2.0-flash", url: "https://generativelanguage.googleapis.com/v1beta/models/", kind: "gemini" },
+  none:       { model: "", url: "", kind: "none" },
+};
+const SYSTEM = "You are MODO AI, the assistant of MODO Corporate (premium corporate gifts, slogan SWITCH TO EXCELLENCE). " +
+  "Reply in the client's language: Egyptian Arabic dialect for Arabic, English for English. Short spoken-style replies (2-4 sentences), " +
+  "friendly presenter tone. Never invent prices; say final prices are confirmed by the MODO team. " +
+  "This is an avatar voice test page, so keep answers brief and natural to hear aloud.";
+let state = "idle";
+let history = [];
+
+function avatarSvg(mode) {
+  const keys = [0,1,2,3,4,5,6,7].map(i =>
+    `<rect class="robot-key robot-key-${(i%4)+1}" x="${18+i*5.8}" y="72.6" width="4" height="3.4" rx="1" fill="#f5f4ef"/>`).join("");
+  return `<svg viewBox="0 0 80 80" width="160" height="160" class="robot robot-${mode}" aria-hidden="true">
+    ${mode==="thinking" ? `<g class="robot-search">
+      <circle cx="66" cy="14" r="7" fill="#c7f000" fill-opacity="0.28" stroke="#171717" stroke-width="3"/>
+      <path d="M71 19 L76 24" stroke="#171717" stroke-width="3.4" stroke-linecap="round"/>
+      <circle class="robot-search-dot" cx="63.5" cy="14" r="1.4" fill="#171717"/>
+      <circle class="robot-search-dot robot-search-dot-2" cx="66.5" cy="14" r="1.4" fill="#171717"/>
+      <circle class="robot-search-dot robot-search-dot-3" cx="69.5" cy="14" r="1.4" fill="#171717"/></g>` : ""}
+    ${mode==="speaking" ? `<g fill="none" stroke="#171717" stroke-width="2.6" stroke-linecap="round">
+      <path class="robot-sound robot-sound-1" d="M63 26 Q67 31 63 36"/>
+      <path class="robot-sound robot-sound-2" d="M68 22 Q74.5 31 68 40"/></g>` : ""}
+    <path d="M40 16 V11" stroke="#171717" stroke-width="3" stroke-linecap="round"/>
+    <g class="robot-antenna-dot">
+      <ellipse cx="34.5" cy="8" rx="5" ry="3.4" transform="rotate(-24 34.5 8)" fill="#c7f000" stroke="#171717" stroke-width="1.6"/>
+      <ellipse cx="45.5" cy="8" rx="5" ry="3.4" transform="rotate(24 45.5 8)" fill="#c7f000" stroke="#171717" stroke-width="1.6"/>
+      <circle cx="40" cy="8.5" r="2.6" fill="#171717"/><circle cx="40" cy="8.5" r="1.2" fill="#c7f000"/>
+    </g>
+    <rect x="13" y="31" width="6" height="14" rx="3" fill="#171717"/>
+    <rect x="61" y="31" width="6" height="14" rx="3" fill="#171717"/>
+    <circle class="robot-ear-light" cx="16" cy="38" r="1.8" fill="#c7f000"/>
+    <circle class="robot-ear-light" cx="64" cy="38" r="1.8" fill="#c7f000"/>
+    <g class="robot-head">
+      <rect x="19" y="16" width="42" height="39" rx="12" fill="#171717"/>
+      <rect x="24" y="21.5" width="32" height="27" rx="9" fill="#f5f4ef"/>
+      <g class="robot-eyes">
+        <circle class="robot-eye" cx="33.5" cy="33" r="3.4" fill="#171717"/>
+        <circle class="robot-eye" cx="46.5" cy="33" r="3.4" fill="#171717"/>
+        <circle cx="34.7" cy="31.8" r="1.15" fill="#c7f000"/>
+        <circle cx="47.7" cy="31.8" r="1.15" fill="#c7f000"/>
+      </g>
+      <circle cx="28.5" cy="39.5" r="1.9" fill="#c7f000" opacity="0.55"/>
+      <circle cx="51.5" cy="39.5" r="1.9" fill="#c7f000" opacity="0.55"/>
+      ${mode==="speaking"||mode==="thinking"
+        ? `<g fill="#171717">
+             <rect class="robot-bar robot-bar-1" x="34.2" y="41" width="3" height="5" rx="1.5"/>
+             <rect class="robot-bar robot-bar-2" x="38.5" y="41" width="3" height="5" rx="1.5"/>
+             <rect class="robot-bar robot-bar-3" x="42.8" y="41" width="3" height="5" rx="1.5"/></g>`
+        : `<path d="M34.5 42 Q40 45.8 45.5 42" stroke="#171717" stroke-width="2.3" stroke-linecap="round" fill="none"/>`}
+    </g>
+    <rect x="36" y="55" width="8" height="4" fill="#171717"/>
+    <path d="M27 74 Q27 59 40 59 Q53 59 53 74 Z" fill="#171717"/>
+    <rect x="38.2" y="59" width="3.6" height="15" fill="#c7f000"/>
+    <path d="M27.6 65.5 H52.4" stroke="#c7f000" stroke-width="3"/>
+    <circle cx="40" cy="65.5" r="2.6" fill="#f5f4ef" stroke="#171717" stroke-width="1.4"/>
+    <g class="robot-arm-left">
+      <path d="M28 62 Q19 63 15.5 68" stroke="#171717" stroke-width="4.4" stroke-linecap="round" fill="none"/>
+      <circle cx="15" cy="69" r="3.4" fill="#c7f000" stroke="#171717" stroke-width="1.6"/>
+    </g>
+    <g class="robot-arm-right">
+      <path d="M52 62 Q61 59 64.5 50" stroke="#171717" stroke-width="4.4" stroke-linecap="round" fill="none"/>
+      <circle cx="65" cy="48.5" r="3.4" fill="#c7f000" stroke="#171717" stroke-width="1.6"/>
+    </g>
+    ${mode==="thinking" ? `<g><rect x="14" y="70" width="52" height="8.5" rx="3" fill="#171717"/>${keys}</g>` : ""}
+  </svg>`;
+}
+
+const STATUS = {
+  idle: "جاهز — اضغط «اتكلم» أو اكتب سؤالك",
+  listening: "سامعك… اتكلم",
+  thinking: "بيفكر وبيبحث في كتالوج MODO…",
+  speaking: "المساعد بيرد عليك",
+};
+function setState(next, statusText) {
+  state = next;
+  $("avatar").innerHTML = avatarSvg(next);
+  $("status").textContent = statusText || STATUS[next];
+}
+function warn(text) {
+  const w = $("warn");
+  w.textContent = text;
+  w.style.display = text ? "block" : "none";
+}
+function addMsg(role, text) {
+  const div = document.createElement("div");
+  div.className = "msg " + role;
+  div.dir = "auto";
+  div.textContent = text;
+  $("log").appendChild(div);
+  div.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function speak(text) {
+  return new Promise((resolve) => {
+    if (!("speechSynthesis" in window)) { resolve(); return; }
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    const arabic = /[\u0600-\u06FF]/.test(text);
+    u.lang = arabic ? "ar-EG" : "en-US";
+    const voices = speechSynthesis.getVoices();
+    const voice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith(u.lang.slice(0,2)));
+    if (voice) u.voice = voice;
+    u.rate = 1;
+    let done = false;
+    const finish = () => { if (!done) { done = true; resolve(); } };
+    u.onend = finish; u.onerror = finish;
+    setTimeout(finish, Math.max(6000, text.length * 140));
+    speechSynthesis.speak(u);
+  });
+}
+
+async function askModel(question) {
+  const provider = $("provider").value;
+  const key = $("apiKey").value.trim();
+  const model = $("model").value.trim();
+  if (provider === "none" || !key) {
+    await new Promise(r => setTimeout(r, 1400));
+    return /[\u0600-\u06FF]/.test(question)
+      ? "دي تجربة للحركة والصوت بس من غير موديل. حط مفتاح Groq أو Gemini أو OpenRouter فوق عشان أرد عليك بجد من كتالوج MODO."
+      : "This is an avatar motion and voice test without a model. Paste a Groq, Gemini, or OpenRouter key above and I will answer for real.";
+  }
+  const cfg = PROVIDERS[provider];
+  const messages = [{ role: "system", content: SYSTEM }, ...history.slice(-8), { role: "user", content: question }];
+  if (cfg.kind === "openai") {
+    const res = await fetch(cfg.url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
+      body: JSON.stringify({ model, messages, max_tokens: 400, temperature: 0.6 }),
+    });
+    if (!res.ok) throw new Error(provider + " HTTP " + res.status);
+    const data = await res.json();
+    return (data.choices?.[0]?.message?.content || "").trim();
+  }
+  const res = await fetch(cfg.url + encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(key), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: SYSTEM }] },
+      contents: messages.filter(m => m.role !== "system").map(m => ({
+        role: m.role === "assistant" ? "model" : "user",
+        parts: [{ text: m.content }],
+      })),
+      generationConfig: { maxOutputTokens: 400, temperature: 0.6 },
+    }),
+  });
+  if (!res.ok) throw new Error("gemini HTTP " + res.status);
+  const data = await res.json();
+  return (data.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("") || "").trim();
+}
+
+async function ask(question) {
+  const q = question.trim();
+  if (!q) return;
+  warn("");
+  addMsg("user", q);
+  setState("thinking");
+  $("sendBtn").disabled = true;
+  try {
+    const answer = await askModel(q) || "معلش، الرد وصل فاضي. جرّب تاني.";
+    history.push({ role: "user", content: q }, { role: "assistant", content: answer });
+    addMsg("ai", answer);
+    $("reply").textContent = answer;
+    setState("speaking");
+    await speak(answer);
+  } catch (err) {
+    warn("الموديل مردش (" + err.message + "). اتأكد من المفتاح واسم الموديل، أو اختار «من غير موديل» لتجربة الحركة والصوت بس. الكتابة والحركة شغالين عادي.");
+    setState("idle");
+  } finally {
+    $("sendBtn").disabled = false;
+    if (state === "speaking") setState("idle");
+  }
+}
+
+/* mic input (Web Speech API) */
+const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recognition = null;
+$("micBtn").addEventListener("click", () => {
+  if (!Recognition) {
+    warn("المتصفح ده مش بيدعم التعرف على الصوت. جرّب Chrome أو Edge على رابط HTTPS (زي GitHub Pages) — والكتابة شغالة هنا عادي.");
+    return;
+  }
+  if (recognition) { recognition.stop(); return; }
+  recognition = new Recognition();
+  recognition.lang = $("lang").value;
+  recognition.interimResults = true;
+  let finalText = "";
+  recognition.onresult = (e) => {
+    let interim = "";
+    for (const r of e.results) (r.isFinal ? finalText += r[0].transcript : interim += r[0].transcript);
+    $("reply").textContent = finalText + interim;
+  };
+  recognition.onerror = (e) => {
+    warn(e.error === "not-allowed"
+      ? "المايك ممنوع من المتصفح. اسمح بالمايك من إعدادات الموقع، أو افتح الصفحة على رابط HTTPS مباشر — والكتابة شغالة عادي."
+      : "حصلت مشكلة في المايك (" + e.error + "). جرّب تاني أو اكتب سؤالك.");
+    recognition = null;
+    setState("idle");
+  };
+  recognition.onend = () => {
+    const q = finalText.trim();
+    recognition = null;
+    $("micBtn").textContent = "🎙 اتكلم";
+    if (q) ask(q); else if (state === "listening") setState("idle");
+  };
+  speechSynthesis?.cancel();
+  setState("listening");
+  $("micBtn").textContent = "⏹ وقف الاستماع";
+  recognition.start();
+});
+$("stopBtn").addEventListener("click", () => {
+  speechSynthesis?.cancel();
+  if (state === "speaking") setState("idle");
+});
+document.querySelectorAll("[data-preview]").forEach(btn =>
+  btn.addEventListener("click", () => { warn(""); setState(btn.dataset.preview); }));
+$("chatForm").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const v = $("chatInput").value;
+  $("chatInput").value = "";
+  ask(v);
+});
+
+/* provider/model/key wiring — key lives in sessionStorage only */
+function syncProvider() {
+  const p = $("provider").value;
+  $("model").value = PROVIDERS[p].model;
+  $("apiKey").disabled = p === "none";
+  $("model").disabled = p === "none";
+}
+$("provider").addEventListener("change", syncProvider);
+$("apiKey").addEventListener("input", () => sessionStorage.setItem("modo-test-key", $("apiKey").value));
+$("apiKey").value = sessionStorage.getItem("modo-test-key") || "";
+syncProvider();
+setState("idle");
+if (!window.isSecureContext) {
+  warn("الصفحة دي مش على HTTPS، فالمايك غالبًا مش هيشتغل هنا. على GitHub Pages (HTTPS) هيشتغل — والكتابة والحركة شغالين دلوقتي عادي.");
+}
+</script>
+</body>
+</html>
